@@ -1,5 +1,5 @@
 """Puts together the picture on my profile: one sky, with my name in bricks, me turning on a
-floating island, a line about what I pushed to last, and a brick for each thing I link to. The workflow in
+floating island, and a line about what I pushed to last. The row of link bricks under it is separate pictures. The workflow in
 .github/workflows/live.yml runs it a few times a day.
 
 The bricks, the figure and the clouds were drawn in 3D beforehand (assets/parts); this only
@@ -30,7 +30,7 @@ query($login: String!) {
 }
 """
 SKY, INK = "#bfe3f5", "#1b2a34"  # the sky over the town on my website
-SIZE = (1600, 896)  # no taller than what is in it
+SIZE = (1600, 600)  # no taller than what is in it
 # which cloud, where, how big, and where in the loop its drifting starts
 CLOUDS = ((2, 850, 30, 0.7, 0.0), (1, 1390, 150, 0.55, 0.5), (3, 840, 495, 0.5, 0.25))
 
@@ -55,12 +55,11 @@ def caption(user):
     newest = sorted((repo for repo in user["repositories"]["nodes"]
                      if repo["defaultBranchRef"] and repo["name"].lower() not in HIDDEN),
                     key=lambda repo: repo["defaultBranchRef"]["target"]["committedDate"], reverse=True)
-    return f"Lately on {newest[0]['name']}." if newest else ""
+    return f"Lately working on {newest[0]['name']}." if newest else ""
 
 
 def draw(user):
     header = part("header")
-    links = part("links")
     clouds = []
     for number, x, y, size, start in CLOUDS:
         cloud = part(f"cloud-{number}")
@@ -69,7 +68,7 @@ def draw(user):
     font.set_variation_by_axes([700])
     words = caption(user)
     corners = Image.new("L", SIZE)
-    ImageDraw.Draw(corners).rounded_rectangle([0, 0, SIZE[0] - 1, SIZE[1] - 1], radius=28, fill=255)
+    ImageDraw.Draw(corners).rounded_rectangle([0, 0, SIZE[0] - 1, SIZE[1] + 40], radius=28, fill=255)
 
     frames = []
     with Image.open(PARTS / "figure.webp") as figure:
@@ -84,7 +83,6 @@ def draw(user):
         frame.alpha_composite(me, (SIZE[0] - me.width - 87, 20 + round(8 * math.sin(once))))
         # under what the header says about me, and starting where its words do
         ImageDraw.Draw(frame).text((88, 568), words, font=font, fill=INK, anchor="ls")
-        frame.alpha_composite(links, (0, SIZE[1] - links.height))
         frame.putalpha(corners)
         frames.append(frame)
     return frames
